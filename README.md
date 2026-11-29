@@ -40,6 +40,7 @@ Vercel does not run the tests during deployment, so run them locally before push
 - Lesson content lives in `src/features/learning/content.ts`. A1 lessons are defined in the `specifications` array, and the lessons that are actually shown are listed, in order, in `a1LessonOrder`.
 - Lesson ids are used in URLs (`/lesson/<id>`). When you remove or rename a lesson, search the whole project for its id (for example the dashboard, placement result page, tests, and "next lesson" texts inside other lessons) so no link points to a lesson that no longer exists.
 - Update `src/test/learning.test.ts` when the lesson list changes.
+- Saved progress is cleaned on load: completed lessons and favorites that no longer exist are dropped automatically.
 
 ## Security
 
@@ -47,6 +48,7 @@ Vercel does not run the tests during deployment, so run them locally before push
 - If you add ads, analytics, or a backend, extend the CSP in `src/server.ts` so the new domains are allowed.
 - Enable two-factor authentication on GitHub and Vercel, because every push to `main` is deployed to production.
 - Never build lesson ids or links from text a user typed.
+- Saved progress lives in `localStorage` under `zaban-land:progress:v1` (`src/features/learning/progress-storage.ts`). Everything read from it is validated before use. Never store passwords, tokens, or other secrets there: any script running on the page can read `localStorage`.
 
 ## Included and excluded
 
@@ -54,7 +56,7 @@ All website source, images, public assets, configuration, dependency lockfile, a
 
 ## Current limitations
 
-Progress, goals, favorites, and theme are session-only and reset on refresh. Hosted login, permanent progress storage, AI conversations, timed spaced repetition, adaptive weak-area analysis, multi-day streaks, and community features are not implemented. Speech synthesis/recognition depend on browser support, permissions, and available English voices; microphone recognition is not guaranteed on all devices. The Persian font is loaded from Google Fonts, with a sans-serif fallback.
+Progress, goals, favorites, name, and theme are saved only in the visitor's own browser (`localStorage`), so they do not move between devices or browsers, and they are lost if the visitor clears site data. Hosted login, server-side progress storage, AI conversations, timed spaced repetition, adaptive weak-area analysis, multi-day streaks, and community features are not implemented. Speech synthesis/recognition depend on browser support, permissions, and available English voices; microphone recognition is not guaranteed on all devices. The Persian font is loaded from Google Fonts, with a sans-serif fallback.
 
 ## Technical stack
 

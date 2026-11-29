@@ -1,35 +1,48 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
-interface LearningState {
-  name: string;
-  completed: string[];
-  favorites: string[];
-  knownWords: string[];
-  xp: number;
-  goal: number;
-  dark: boolean;
-  minutes: number;
-  placement: string | null;
-}
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  STORAGE_KEY,
+  initialState,
+  loadProgress,
+  parseProgress,
+  saveProgress,
+  type LearningState,
+} from "./progress-storage";
+
 interface LearningContext extends LearningState {
   update: (patch: Partial<LearningState>) => void;
   complete: (id: string) => void;
   toggleFavorite: (id: string) => void;
   markKnown: (word: string) => void;
 }
-const initial: LearningState = {
-  name: "دوست من",
-  completed: [],
-  favorites: [],
-  knownWords: [],
-  xp: 0,
-  goal: 15,
-  dark: false,
-  minutes: 0,
-  placement: null,
-};
 const Context = createContext<LearningContext | null>(null);
 export function LearningProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState(initial);
+  const [state, setState] = useState(initialState);
+  // The server cannot read the browser's storage, so the first render always uses the defaults
+  // (this keeps server and browser HTML identical). Saved progress is loaded right after mount.
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const saved = loadProgress();
+    if (saved) setState(saved);
+    setLoaded(true);
+  }, []);
+
+  // Never save before the saved progress has been loaded, or the defaults would overwrite it.
+  useEffect(() => {
+    if (loaded) saveProgress(state);
+  }, [state, loaded]);
+
+  // Keep several open tabs in sync so an older tab cannot overwrite newer progress.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY) return;
+      const next = parseProgress(event.newValue);
+      if (next) setState(next);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   const update = (patch: Partial<LearningState>) => setState((old) => ({ ...old, ...patch }));
   const complete = (id: string) =>
     setState((old) =>
