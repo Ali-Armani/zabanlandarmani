@@ -46,19 +46,19 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 // Security headers added to every SSR response.
 // HSTS is intentionally omitted: Vercel already sends it.
-// The CSP runs in report-only mode first: it only logs violations in the browser console and
-// blocks nothing. After testing every page with no "[Report Only]" errors, rename the key to
-// "Content-Security-Policy" to enforce it.
-// Note: 'unsafe-inline' for scripts is needed for TanStack Start's inline hydration scripts
-// (removing it requires nonces). Extend this policy if you add ads, analytics or a backend.
+// The Content-Security-Policy is enforced. 'unsafe-inline' for scripts is needed for
+// TanStack Start's inline hydration scripts (removing it requires nonces). When you add ads,
+// analytics, a backend or any other external domain, extend this policy first, because the
+// browser blocks everything that is not listed. To test a new policy without breaking the site,
+// temporarily put it under "Content-Security-Policy-Report-Only" and watch the browser console.
 const securityHeaders: Record<string, string> = {
   "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), geolocation=(), payment=()",
   "Cross-Origin-Opener-Policy": "same-origin",
-  "Content-Security-Policy-Report-Only":
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
 };
 
 function withSecurityHeaders(response: Response): Response {
