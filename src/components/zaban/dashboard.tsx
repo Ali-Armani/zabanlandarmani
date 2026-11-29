@@ -188,14 +188,14 @@ export function Dashboard() {
                 sub: "بخوان و یاد بگیر",
                 icon: BookOpen,
                 tone: "green",
-                id: "family",
+                id: "english-alphabet",
               },
               {
                 title: "نوشتن",
                 sub: "کلمه‌ها را کنار هم بچین",
                 icon: NotebookPen,
                 tone: "gold",
-                id: "personal",
+                id: "spelling",
               },
             ].map((s) => (
               <Link
@@ -282,15 +282,15 @@ export function Dashboard() {
               <MessageCircle className="size-5" />
             </div>
             <div>
-              <h3>یه قهوه به انگلیسی سفارش بده!</h3>
+              <h3>با یک سلام شروع کن!</h3>
               <p>
-                با یک گفت‌وگوی کوتاه در کافه،
+                با یک گفت‌وگوی کوتاه و ساده،
                 <br />
                 کلمه‌ها را به زندگی بیار.
               </p>
               <Button variant="link" className="px-0 text-[11px] h-7 mt-1" asChild>
-                <Link to="/lesson/$lessonId" params={{ lessonId: "cafe" }}>
-                  بریم کافه <ArrowLeft />
+                <Link to="/lesson/$lessonId" params={{ lessonId: "greetings" }}>
+                  بریم سراغ سلام و احوالپرسی <ArrowLeft />
                 </Link>
               </Button>
             </div>
