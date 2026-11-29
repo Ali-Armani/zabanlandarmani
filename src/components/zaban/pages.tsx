@@ -16,8 +16,20 @@ import {
   Sun,
   Download,
   RotateCcw,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Shell, PageHeading } from "./shell";
 import {
   lessons,
@@ -30,6 +42,7 @@ import {
   type Level,
 } from "@/features/learning/content";
 import { useLearning } from "@/features/learning/store";
+import { initialState } from "@/features/learning/progress-storage";
 import { speak } from "@/features/learning/browser-speech";
 import squirrel from "@/assets/zaban-squirrel.png";
 export function LevelsPage() {
@@ -306,7 +319,7 @@ export function ProgressPage() {
           </div>
         ))}
       </div>
-      <h2 className="text-lg font-bold">تاریخچهٔ همین جلسه</h2>
+      <h2 className="text-lg font-bold">درس‌های کامل‌شده</h2>
       {state.completed.length ? (
         state.completed.map((id) => {
           const l = lessons.find((l) => l.id === id);
@@ -357,6 +370,7 @@ export function ProfilePage() {
           <input
             id="name"
             className="form-field"
+            maxLength={60}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -414,14 +428,52 @@ export function ProfilePage() {
         <section>
           <h2 className="font-bold text-lg mb-3">حساب مهمان</h2>
           <p className="text-sm text-muted-foreground leading-8">
-            فعلاً بدون ثبت‌نام یاد می‌گیری. پیشرفت و تنظیمات فقط در همین جلسه باقی می‌مانند. ورود،
-            ثبت‌نام و ذخیرهٔ دائمی با اتصال سرویس حساب‌ها فعال خواهند شد.
+            فعلاً بدون ثبت‌نام یاد می‌گیری. پیشرفت و تنظیمات روی همین مرورگر ذخیره می‌شوند؛ پس در
+            مرورگر یا دستگاه دیگر دیده نمی‌شوند و اگر اطلاعات سایت را از مرورگر پاک کنی، از بین
+            می‌روند.
           </p>
           <Button variant="outline" className="mt-4" asChild>
             <Link to="/placement">
               آزمون تعیین سطح <ArrowLeft />
             </Link>
           </Button>
+        </section>
+        <section className="border-t pt-8 mt-8">
+          <h2 className="font-bold text-lg mb-3">پاک کردن پیشرفت</h2>
+          <p className="text-sm text-muted-foreground leading-8">
+            اگر چند نفر از این مرورگر استفاده می‌کنند یا می‌خواهی از اول شروع کنی، می‌توانی همهٔ
+            پیشرفت و تنظیماتت را پاک کنی.
+          </p>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" className="mt-4">
+                <Trash2 />
+                پاک کردن پیشرفت
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>پیشرفتت پاک شود؟</AlertDialogTitle>
+                <AlertDialogDescription>
+                  درس‌های کامل‌شده، امتیازها، علاقه‌مندی‌ها، کلمه‌های مرورشده، نام و تنظیمات از این
+                  مرورگر پاک می‌شوند. این کار قابل برگشت نیست.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>انصراف</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  onClick={() => {
+                    state.reset();
+                    setName(initialState.name);
+                    setSaved(false);
+                  }}
+                >
+                  بله، پاک کن
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </section>
       </div>
     </Shell>
