@@ -44,8 +44,8 @@ Vercel does not run the tests during deployment, so run them locally before push
 
 ## Security
 
-- `src/server.ts` adds security headers to every server-rendered response: `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, and a `Content-Security-Policy-Report-Only`. The CSP only reports violations in the browser console until it is renamed to `Content-Security-Policy` after testing every page.
-- If you add ads, analytics, or a backend, extend the CSP in `src/server.ts` so the new domains are allowed.
+- `src/server.ts` adds security headers to every server-rendered response: `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, and an enforced `Content-Security-Policy` (including `frame-ancestors 'none'`). The browser blocks any script, style, font, image, or connection from a domain that is not listed in the policy.
+- If you add ads, analytics, or a backend, extend the CSP in `src/server.ts` first so the new domains are allowed. To test a new policy safely, put it under `Content-Security-Policy-Report-Only` and check the browser console for `[Report Only]` messages before enforcing it.
 - Enable two-factor authentication on GitHub and Vercel, because every push to `main` is deployed to production.
 - Never build lesson ids or links from text a user typed.
 - Saved progress lives in `localStorage` under `zaban-land:progress:v1` (`src/features/learning/progress-storage.ts`). Everything read from it is validated before use. Never store passwords, tokens, or other secrets there: any script running on the page can read `localStorage`.
