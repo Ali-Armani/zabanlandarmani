@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Shell } from "./shell";
-import { lessons, faNumber, levelNames, levelOf } from "@/features/learning/content";
+import { lessons, faNumber, levelNames, levelOf, type Skill } from "@/features/learning/content";
 import { useLearning } from "@/features/learning/store";
 import forest from "@/assets/forest-learning.jpg";
 import squirrel from "@/assets/zaban-squirrel.png";
@@ -27,6 +27,13 @@ export function Dashboard() {
   const next = lessons.find((l) => !state.completed.includes(l.id)) ?? lessons[0];
   const pct = Math.min(100, Math.round((state.minutes / state.goal) * 100));
   if (!next) return null;
+  // Links are derived from the real lessons, so removing or renaming a lesson can never
+  // leave a broken link on the dashboard.
+  const skillTarget = (skill: Skill) => {
+    const ofSkill = lessons.filter((l) => l.skill === skill);
+    return (ofSkill.find((l) => !state.completed.includes(l.id)) ?? ofSkill[0] ?? next).id;
+  };
+  const lessonIdOrNext = (id: string) => (lessons.some((l) => l.id === id) ? id : next.id);
   const level = levelOf(next.id);
   const levelLessons = lessons.filter((l) => levelOf(l.id) === level);
   const levelDone = levelLessons.filter((l) => state.completed.includes(l.id)).length;
@@ -168,39 +175,39 @@ export function Dashboard() {
             <span className="text-[10px] text-muted-foreground">هر مهارت، یک قدم جلوتر</span>
           </div>
           <div className="skill-grid">
-            {[
+            {([
               {
                 title: "شنیداری",
                 sub: "گوش بده، کشف کن",
                 icon: Headphones,
                 tone: "blue",
-                id: "numbers",
+                skill: "listening",
               },
               {
                 title: "گفتاری",
                 sub: "با اعتماد حرف بزن",
                 icon: Mic,
                 tone: "orange",
-                id: "greetings",
+                skill: "speaking",
               },
               {
                 title: "خواندن",
                 sub: "بخوان و یاد بگیر",
                 icon: BookOpen,
                 tone: "green",
-                id: "english-alphabet",
+                skill: "reading",
               },
               {
                 title: "نوشتن",
                 sub: "کلمه‌ها را کنار هم بچین",
                 icon: NotebookPen,
                 tone: "gold",
-                id: "spelling",
+                skill: "writing",
               },
-            ].map((s) => (
+            ] as const).map((s) => (
               <Link
                 to="/lesson/$lessonId"
-                params={{ lessonId: s.id }}
+                params={{ lessonId: skillTarget(s.skill) }}
                 className="skill-card"
                 key={s.title}
               >
@@ -289,7 +296,7 @@ export function Dashboard() {
                 کلمه‌ها را به زندگی بیار.
               </p>
               <Button variant="link" className="px-0 text-[11px] h-7 mt-1" asChild>
-                <Link to="/lesson/$lessonId" params={{ lessonId: "greetings" }}>
+                <Link to="/lesson/$lessonId" params={{ lessonId: lessonIdOrNext("greetings") }}>
                   بریم سراغ سلام و احوالپرسی <ArrowLeft />
                 </Link>
               </Button>
