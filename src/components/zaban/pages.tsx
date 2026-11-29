@@ -451,6 +451,12 @@ const placementQuestions = [
     answer: "He can swim.",
   },
 ];
+// Where to send the learner after the placement test. Falls back to the first lesson if the
+// preferred one no longer exists, so this link can never point to a removed lesson.
+const placementStartLesson = (strong: boolean) => {
+  const preferred = strong ? "greetings" : "english-alphabet";
+  return (lessons.find((l) => l.id === preferred) ?? lessons[0])?.id ?? preferred;
+};
 export function PlacementPage() {
   const [index, setIndex] = useState(-1);
   const [answer, setAnswer] = useState("");
@@ -527,7 +533,7 @@ export function PlacementPage() {
                 <Button asChild>
                   <Link
                     to="/lesson/$lessonId"
-                    params={{ lessonId: score >= 5 ? "cafe" : "sounds" }}
+                    params={{ lessonId: placementStartLesson(score >= 5) }}
                   >
                     شروع مسیر من <ArrowLeft />
                   </Link>
