@@ -13,6 +13,7 @@ interface LearningContext extends LearningState {
   complete: (id: string) => void;
   toggleFavorite: (id: string) => void;
   markKnown: (word: string) => void;
+  reset: () => void;
 }
 const Context = createContext<LearningContext | null>(null);
 export function LearningProvider({ children }: { children: ReactNode }) {
@@ -62,8 +63,10 @@ export function LearningProvider({ children }: { children: ReactNode }) {
       ...old,
       knownWords: old.knownWords.includes(word) ? old.knownWords : [...old.knownWords, word],
     }));
+  // Clears all progress and settings; the cleared state is then saved over the old data.
+  const reset = () => setState(initialState);
   return (
-    <Context.Provider value={{ ...state, update, complete, toggleFavorite, markKnown }}>
+    <Context.Provider value={{ ...state, update, complete, toggleFavorite, markKnown, reset }}>
       <div className={state.dark ? "dark" : ""}>{children}</div>
     </Context.Provider>
   );
