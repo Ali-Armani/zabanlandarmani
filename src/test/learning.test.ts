@@ -7,6 +7,7 @@ import {
   placementLevel,
   levelOf,
 } from "@/features/learning/content";
+import { exams, examFor, examScores } from "@/features/learning/exams";
 describe("A1 to B1 learning foundation", () => {
   it("includes the current A1 lessons in order", () => {
     expect(units.filter((u) => u.level === "A1").map((u) => u.id)).toEqual([
@@ -77,5 +78,77 @@ describe("A1 to B1 learning foundation", () => {
   it("recommends foundational learning for low placement performance", () => {
     expect(placementLevel(2, 6)).toBe("A1");
     expect(placementLevel(5, 6)).toBe("A1-ready");
+  });
+});
+
+describe("lesson exams", () => {
+  it("belong to existing lessons and are found by lesson id", () => {
+    const ids = new Set(lessons.map((lesson) => lesson.id));
+    for (const exam of exams) {
+      expect(ids.has(exam.lessonId)).toBe(true);
+      expect(examFor(exam.lessonId)).toBe(exam);
+    }
+    expect(examFor("no-such-lesson")).toBe(undefined);
+  });
+  it("number the questions in order and give every question points", () => {
+    for (const exam of exams) {
+      expect(exam.questions.map((q) => q.number)).toEqual(exam.questions.map((_, i) => i + 1));
+      for (const question of exam.questions) {
+        expect(question.points).toBeGreaterThan(0);
+        expect(question.items.length).toBeGreaterThan(0);
+      }
+    }
+  });
+  it("give every objective item an answer that is one of its options", () => {
+    for (const exam of exams) {
+      for (const question of exam.questions) {
+        if (question.type === "speaking" || question.type === "order") continue;
+        for (const item of question.items) {
+          expect(typeof item.answer).toBe("string");
+          if (item.options) {
+            const options = item.options.map(normalizeAnswer);
+            expect(new Set(options).size).toBe(options.length);
+            expect(options.filter((o) => o === normalizeAnswer(item.answer ?? ""))).toHaveLength(1);
+          }
+        }
+      }
+    }
+  });
+  it("list every item exactly once in order questions", () => {
+    for (const exam of exams) {
+      for (const question of exam.questions.filter((q) => q.type === "order")) {
+        const order = [...(question.answerOrder ?? [])].sort();
+        expect(order).toEqual(question.items.map((_, i) => i));
+      }
+    }
+  });
+  it("give every listening question a teacher script and every speaking question a rubric", () => {
+    for (const exam of exams) {
+      for (const question of exam.questions) {
+        if (question.skill === "listening") {
+          expect((question.teacherScript ?? []).length).toBeGreaterThan(0);
+        }
+        if (question.skill === "speaking") {
+          const rubricTotal = (question.rubric ?? []).reduce((sum, c) => sum + c.points, 0);
+          expect(rubricTotal).toBe(question.points);
+        }
+      }
+    }
+  });
+  it("add up the scores from the questions", () => {
+    for (const exam of exams) {
+      const scores = examScores(exam);
+      const all = exam.questions.reduce((sum, q) => sum + q.points, 0);
+      expect(scores.total).toBe(all);
+      expect(scores.written + scores.listening + scores.speaking).toBe(all);
+    }
+  });
+  it("keep the exam, answer key and teacher guide out of the lesson text", () => {
+    for (const exam of exams) {
+      const lesson = lessons.find((l) => l.id === exam.lessonId);
+      expect(lesson?.explanation.includes("پاسخ‌نامه")).toBe(false);
+      expect(lesson?.explanation.includes("راهنمای مدرس")).toBe(false);
+      expect(lesson?.explanation.includes(exam.title)).toBe(false);
+    }
   });
 });
