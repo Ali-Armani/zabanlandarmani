@@ -32,6 +32,11 @@ export interface ExamQuestion {
   answerOrder?: readonly number[];
   /** Listening questions: what the teacher reads aloud. Never shown to the learner. */
   teacherScript?: readonly string[];
+  /**
+   * Listening questions: "perItem" means script line i belongs to item i (one short phrase per
+   * item); "dialogue" means the whole script is one conversation that all items refer to.
+   */
+  scriptMode?: "perItem" | "dialogue";
   /** Speaking questions: how the answer is scored. */
   rubric?: readonly RubricCriterion[];
   /** Short explanation for the teacher. */
@@ -45,6 +50,8 @@ export interface GeneralRubricRow {
   good: string;
 }
 
+export type InterpretationKey = "good" | "written" | "listening" | "speaking";
+
 export interface LessonExam {
   lessonId: string;
   title: string;
@@ -56,7 +63,7 @@ export interface LessonExam {
   teacherNotes: readonly string[];
   generalSpeakingRubric: readonly GeneralRubricRow[];
   scoringPrinciple: string;
-  interpretation: readonly { heading: string; text: string }[];
+  interpretation: readonly { key: InterpretationKey; heading: string; text: string }[];
   qualityChecklist: readonly { criterion: string; status: string }[];
   scientificNote: string;
 }
@@ -146,6 +153,7 @@ export const greetingsExam: LessonExam = {
         },
       ],
       teacherScript: ["Good evening!", "See you!"],
+      scriptMode: "perItem",
     },
     {
       number: 5,
@@ -224,6 +232,7 @@ export const greetingsExam: LessonExam = {
         "A: Nice to meet you, too.",
         "B: Goodbye!",
       ],
+      scriptMode: "dialogue",
     },
     {
       number: 9,
@@ -277,6 +286,7 @@ export const greetingsExam: LessonExam = {
         },
       ],
       teacherScript: ["Good morning!", "Nice to meet you!"],
+      scriptMode: "perItem",
     },
     {
       number: 12,
@@ -352,6 +362,7 @@ export const greetingsExam: LessonExam = {
         "A: Nice to meet you, too.",
         "B: Goodbye!",
       ],
+      scriptMode: "dialogue",
     },
     {
       number: 16,
@@ -412,18 +423,22 @@ export const greetingsExam: LessonExam = {
     "هدف، سنجش ارتباط مقدماتی است؛ نه تقلید کامل از لهجه گویشور بومی.",
   interpretation: [
     {
+      key: "good",
       heading: "عملکرد خوب",
       text: "زبان‌آموز می‌تواند عبارت‌های اصلی سلام و احوالپرسی را تشخیص دهد و در موقعیت‌های ساده از آن‌ها استفاده کند.",
     },
     {
+      key: "listening",
       heading: "نیازمند تمرین بیشتر در Listening",
       text: "زبان‌آموز باید بیشتر به مکالمه‌های کوتاه و واضح گوش دهد و عبارت‌های سلام و خداحافظی را تشخیص دهد.",
     },
     {
+      key: "speaking",
       heading: "نیازمند تمرین بیشتر در Speaking",
       text: "زبان‌آموز باید مکالمه‌های کوتاه را با صدای بلند تمرین کند و به پرسش How are you? پاسخ دهد.",
     },
     {
+      key: "written",
       heading: "نیازمند تمرین بیشتر در بخش کتبی",
       text: "زبان‌آموز باید معنی عبارت‌ها، موقعیت استفاده از آن‌ها و ترتیب مکالمه‌های ساده را مرور کند.",
     },
