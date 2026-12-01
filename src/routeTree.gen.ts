@@ -16,6 +16,7 @@ import { Route as PlacementRouteImport } from './routes/placement'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as VocabularyRouteImport } from './routes/vocabulary'
+import { Route as ExamLessonIdRouteImport } from './routes/exam.$lessonId'
 import { Route as LessonLessonIdRouteImport } from './routes/lesson.$lessonId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +54,11 @@ const VocabularyRoute = VocabularyRouteImport.update({
   path: '/vocabulary',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExamLessonIdRoute = ExamLessonIdRouteImport.update({
+  id: '/exam/$lessonId',
+  path: '/exam/$lessonId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LessonLessonIdRoute = LessonLessonIdRouteImport.update({
   id: '/lesson/$lessonId',
   path: '/lesson/$lessonId',
@@ -67,6 +73,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/progress': typeof ProgressRoute
   '/vocabulary': typeof VocabularyRoute
+  '/exam/$lessonId': typeof ExamLessonIdRoute
   '/lesson/$lessonId': typeof LessonLessonIdRoute
 }
 export interface FileRoutesByTo {
@@ -77,6 +84,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/progress': typeof ProgressRoute
   '/vocabulary': typeof VocabularyRoute
+  '/exam/$lessonId': typeof ExamLessonIdRoute
   '/lesson/$lessonId': typeof LessonLessonIdRoute
 }
 export interface FileRoutesById {
@@ -88,6 +96,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/progress': typeof ProgressRoute
   '/vocabulary': typeof VocabularyRoute
+  '/exam/$lessonId': typeof ExamLessonIdRoute
   '/lesson/$lessonId': typeof LessonLessonIdRoute
 }
 export interface FileRouteTypes {
@@ -100,6 +109,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/progress'
     | '/vocabulary'
+    | '/exam/$lessonId'
     | '/lesson/$lessonId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -110,6 +120,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/progress'
     | '/vocabulary'
+    | '/exam/$lessonId'
     | '/lesson/$lessonId'
   id:
     | '__root__'
@@ -120,6 +131,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/progress'
     | '/vocabulary'
+    | '/exam/$lessonId'
     | '/lesson/$lessonId'
   fileRoutesById: FileRoutesById
 }
@@ -131,6 +143,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   ProgressRoute: typeof ProgressRoute
   VocabularyRoute: typeof VocabularyRoute
+  ExamLessonIdRoute: typeof ExamLessonIdRoute
   LessonLessonIdRoute: typeof LessonLessonIdRoute
 }
 
@@ -185,6 +198,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VocabularyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/exam/$lessonId': {
+      id: '/exam/$lessonId'
+      path: '/exam/$lessonId'
+      fullPath: '/exam/$lessonId'
+      preLoaderRoute: typeof ExamLessonIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lesson/$lessonId': {
       id: '/lesson/$lessonId'
       path: '/lesson/$lessonId'
@@ -203,6 +223,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   ProgressRoute: ProgressRoute,
   VocabularyRoute: VocabularyRoute,
+  ExamLessonIdRoute: ExamLessonIdRoute,
   LessonLessonIdRoute: LessonLessonIdRoute,
 }
 export const routeTree = rootRouteImport

@@ -12,6 +12,7 @@ import {
   type Lesson,
 } from "@/features/learning/content";
 import { useLearning } from "@/features/learning/store";
+import { examFor } from "@/features/learning/exams";
 import { speak, recognize } from "@/features/learning/browser-speech";
 import squirrel from "@/assets/zaban-squirrel.png";
 const PERSIAN_CHARS = /[\u0600-\u06FF]/;
@@ -346,6 +347,13 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                 <Button variant="outline" asChild>
                   <Link to="/vocabulary">مرور واژه‌ها</Link>
                 </Button>
+                {examFor(lesson.id) && (
+                  <Button variant="outline" asChild>
+                    <Link to="/exam/$lessonId" params={{ lessonId: lesson.id }}>
+                      آزمون پایان درس
+                    </Link>
+                  </Button>
+                )}
               </div>
             </div>
           )}
