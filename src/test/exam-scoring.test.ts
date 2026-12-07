@@ -1,11 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { greetingsExam, examScores } from "@/features/learning/exams";
 import {
+  answeredItems,
+  hasEnoughAnswers,
   isOrderCorrect,
   objectiveResults,
   pickInterpretationKey,
   scoreExam,
   scoreQuestion,
+  toTwenty,
   type ExamResponses,
 } from "@/features/learning/exam-scoring";
 
@@ -129,5 +132,77 @@ describe("exam audio", () => {
         expect(q.teacherScript?.length).toBe(q.items.length);
       }
     }
+  });
+});
+
+describe("scores out of 20", () => {
+  it("scales to 20 and rounds to the nearest half point", () => {
+    expect(toTwenty(12, 12)).toBe(20);
+    expect(toTwenty(0, 12)).toBe(0);
+    expect(toTwenty(6, 12)).toBe(10);
+    expect(toTwenty(11, 12)).toBe(18.5); // 18.33
+    expect(toTwenty(1, 3)).toBe(6.5); // 6.67
+    expect(toTwenty(7, 19)).toBe(7.5); // 7.37
+    expect(toTwenty(5, 12)).toBe(8.5); // 8.33
+    expect(toTwenty(3, 0)).toBe(0);
+  });
+  it("gives 20 to a perfect exam whatever its total points are", () => {
+    const { auto } = scoreExam(greetingsExam, perfectResponses());
+    expect(toTwenty(auto.earned, auto.max)).toBe(20);
+  });
+});
+
+describe("completing the lesson", () => {
+  const objectiveItems = greetingsExam.questions
+    .filter((q) => q.type !== "speaking")
+    .reduce((count, q) => count + q.items.length, 0);
+
+  // Gives a wrong answer to the first `count` objective items (order questions count each placed item).
+  function answerFirst(count: number): ExamResponses {
+    const responses: ExamResponses = {};
+    let left = count;
+    for (const q of greetingsExam.questions) {
+      if (q.type === "speaking") continue;
+      if (q.type === "order") {
+        const take = Math.min(left, q.items.length);
+        // Reversed on purpose: these are answers, but wrong ones.
+        responses[q.number] = { order: [...(q.answerOrder ?? [])].reverse().slice(0, take) };
+        left -= take;
+      } else {
+        const answers: Record<number, string> = {};
+        for (let i = 0; i < q.items.length && left > 0; i++, left--) answers[i] = "x";
+        responses[q.number] = { answers };
+      }
+    }
+    return responses;
+  }
+
+  it("counts answered items, right or wrong, and leaves speaking out", () => {
+    expect(answeredItems(greetingsExam, {})).toEqual({ answered: 0, total: objectiveItems });
+    expect(answeredItems(greetingsExam, perfectResponses())).toEqual({
+      answered: objectiveItems,
+      total: objectiveItems,
+    });
+    expect(answeredItems(greetingsExam, answerFirst(5)).answered).toBe(5);
+  });
+  it("does not count blank answers", () => {
+    expect(answeredItems(greetingsExam, { 5: { answers: { 0: "   ", 1: "" } } }).answered).toBe(0);
+  });
+  it("needs at least half of the items answered", () => {
+    const half = Math.ceil(objectiveItems / 2);
+    expect(hasEnoughAnswers(greetingsExam, answerFirst(half))).toBe(true);
+    expect(hasEnoughAnswers(greetingsExam, answerFirst(half - 1))).toBe(false);
+    expect(hasEnoughAnswers(greetingsExam, {})).toBe(false);
+    expect(hasEnoughAnswers(greetingsExam, perfectResponses())).toBe(true);
+  });
+  it("does not need a correct answer, only an answer", () => {
+    expect(scoreExam(greetingsExam, answerFirst(objectiveItems)).auto.earned).toBe(0);
+    expect(hasEnoughAnswers(greetingsExam, answerFirst(objectiveItems))).toBe(true);
+  });
+  it("leaves excluded questions out of the count", () => {
+    const excluded = new Set([4, 8, 11, 15]);
+    const { total } = answeredItems(greetingsExam, {}, excluded);
+    expect(total < objectiveItems).toBe(true);
+    expect(hasEnoughAnswers(greetingsExam, perfectResponses(), excluded)).toBe(true);
   });
 });

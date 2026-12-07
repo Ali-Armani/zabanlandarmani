@@ -104,3 +104,50 @@ export function pickInterpretationKey(bySkill: Record<ExamSkill, SkillScore>): I
   }
   return weakest ?? "good";
 }
+
+/** Every score shown to the learner is out of 20, the scale used in Iranian schools. */
+export const SCORE_SCALE = 20;
+
+/** Scales a score to 20 and rounds it to the nearest half point (for example 18.33 becomes 18.5). */
+export function toTwenty(earned: number, max: number): number {
+  if (max <= 0) return 0;
+  return Math.round((earned / max) * SCORE_SCALE * 2) / 2;
+}
+
+/** At least this share of the answerable items must be answered for the lesson to count as done. */
+export const MIN_ANSWERED_RATIO = 0.5;
+
+/**
+ * Counts how many items the learner answered (right or wrong). Speaking questions are left out
+ * because they are only a self-check, and so are excluded questions (no audio).
+ */
+export function answeredItems(
+  exam: LessonExam,
+  responses: ExamResponses,
+  excluded: ReadonlySet<number> = new Set(),
+) {
+  let answered = 0;
+  let total = 0;
+  for (const question of exam.questions) {
+    if (question.type === "speaking" || excluded.has(question.number)) continue;
+    const response = responses[question.number];
+    total += question.items.length;
+    if (question.type === "order") {
+      answered += Math.min(response?.order?.length ?? 0, question.items.length);
+    } else {
+      answered += question.items.filter(
+        (_, index) => (response?.answers?.[index] ?? "").trim() !== "",
+      ).length;
+    }
+  }
+  return { answered, total };
+}
+
+export function hasEnoughAnswers(
+  exam: LessonExam,
+  responses: ExamResponses,
+  excluded: ReadonlySet<number> = new Set(),
+) {
+  const { answered, total } = answeredItems(exam, responses, excluded);
+  return total === 0 || answered / total >= MIN_ANSWERED_RATIO;
+}
