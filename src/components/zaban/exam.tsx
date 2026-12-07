@@ -13,6 +13,7 @@ import {
   type QuestionResponse,
 } from "@/features/learning/exam-scoring";
 import { speak } from "@/features/learning/browser-speech";
+import { useLearning } from "@/features/learning/store";
 import squirrel from "@/assets/zaban-squirrel.png";
 
 const PERSIAN_CHARS = /[\u0600-\u06FF]/;
@@ -39,6 +40,7 @@ export function ExamPlayer({ exam, lessonTitle }: ExamPlayerProps) {
   const [responses, setResponses] = useState<ExamResponses>({});
   const [plays, setPlays] = useState<Record<string, number>>({});
   const [noAudio, setNoAudio] = useState<number[]>([]);
+  const learning = useLearning();
   const total = exam.questions.length;
   const question = exam.questions[step];
   const finished = step >= total;
@@ -130,7 +132,11 @@ export function ExamPlayer({ exam, lessonTitle }: ExamPlayerProps) {
               audioFailed={noAudio.includes(question.number)}
               play={(key, text) => play(question.number, key, text)}
               onPrevious={step > 0 ? () => setStep(step - 1) : undefined}
-              onNext={() => setStep(step + 1)}
+              onNext={() => {
+                // Finishing the exam completes the lesson (adds its points once).
+                if (step === total - 1) learning.complete(exam.lessonId);
+                setStep(step + 1);
+              }}
               isLast={step === total - 1}
             />
           ) : (
