@@ -44,7 +44,7 @@ const choice = (
   explanation: string,
 ): Activity => ({ kind: "choice", prompt, options, answer, explanation });
 const specifications = [
-[
+  [
     "english-alphabet",
     "الفبای انگلیسی",
     "🔤",
@@ -329,7 +329,7 @@ a a a a a؛ b b b b b؛ c c c c c؛ d d d d d؛ e e e e e؛ f f f f f؛ g g g g 
       "Uppercase: A, B, C, D, E. Lowercase: a, b, c, d, e.",
       "The five main vowels are A, E, I, O, U.",
       "B – P; D – T; G – J; M – N; V – W.",
-      "How do you spell your name?"
+      "How do you spell your name?",
     ],
     [
       v("alphabet", "الفبا", "The English alphabet has 26 letters.", "English alphabet"),
@@ -338,17 +338,17 @@ a a a a a؛ b b b b b؛ c c c c c؛ d d d d d؛ e e e e e؛ f f f f f؛ g g g g 
       v("vowel", "حرف صدادار", "A is a vowel.", "five vowels"),
       v("consonant", "حرف بی‌صدا", "B is a consonant.", "English consonant"),
       v("letter", "حرف", "There are 26 letters.", "English letter"),
-      v("spell", "هجی کردن", "Spell your name.", "spell your name")
+      v("spell", "هجی کردن", "Spell your name.", "spell your name"),
     ],
     choice(
       "کدام مجموعه شامل پنج حرف صدادار اصلی انگلیسی است؟",
       ["A, E, I, O, U", "A, B, C, D, E", "B, C, D, F, G"],
       "A, E, I, O, U",
-      "پنج حرف صدادار اصلی عبارت‌اند از A, E, I, O, U."
+      "پنج حرف صدادار اصلی عبارت‌اند از A, E, I, O, U.",
     ),
-    "الفبای انگلیسی را از A تا Z با صدای بلند تکرار کن. سپس شکل بزرگ و کوچک حروف را به هم وصل کن و پنج حرف صدادار اصلی را نام ببر."
+    "الفبای انگلیسی را از A تا Z با صدای بلند تکرار کن. سپس شکل بزرگ و کوچک حروف را به هم وصل کن و پنج حرف صدادار اصلی را نام ببر.",
   ],
-[
+  [
     "spelling",
     "هجی کردن کلمات و اسامی",
     "🔠",
@@ -739,7 +739,7 @@ Writing: شکل صحیح حروف، ترتیب حروف، تشخیص حروف ب
     ),
     "نام کوچک و نام خانوادگی خود را با حروف انگلیسی بنویس و سپس هر دو را آهسته و واضح هجی کن. با یک همکلاسی پرسش How do you spell it? را تمرین کن.",
   ],
-[
+  [
     "numbers",
     "اعداد ۲۰ تا ۱۰۰",
     "🔢",
@@ -1637,7 +1637,7 @@ Distractor Analysis: تحلیل عملکرد گزینه‌های انحرافی.
     ),
     "اعداد دهگان را از ۲۰ تا ۱۰۰ ده‌تا ده‌تا بشمار. سپس اعداد ۲۱، ۳۵، ۵۲، ۶۴، ۷۳، ۸۶ و ۹۹ را با حروف انگلیسی بنویس و با صدای بلند بخوان.",
   ],
-[
+  [
     "numbers-1-19",
     "اعداد ۱ تا ۱۹",
     "🔢",
@@ -1696,7 +1696,7 @@ Distractor Analysis: تحلیل عملکرد گزینه‌های انحرافی.
     ),
     "اعداد One تا Nineteen را یک بار به ترتیب و یک بار به‌صورت تصادفی با صدای بلند بگو. سپس پنج گروه شیء را بشمار و تعداد هر گروه را به انگلیسی بیان کن.",
   ],
-[
+  [
     "greetings",
     "سلام و احوالپرسی",
     "👋",
@@ -2316,12 +2316,12 @@ A: Goodbye!
       v("good morning", "صبح بخیر", "Good morning, teacher.", "good morning"),
       v("good afternoon", "بعدازظهر بخیر", "Good afternoon, everyone.", "good afternoon"),
       v("good evening", "عصر بخیر", "Good evening, welcome.", "good evening"),
-      v("good night", "شب بخیر (هنگام خداحافظی یا خواب)", "Good night! See you tomorrow.", "say good night"),
+      v("good night", "شب بخیر", "Good night! See you tomorrow.", "say good night"),
       v("how are you", "حالت چطور است؟", "Hello! How are you?", "how are you"),
       v("fine", "خوب", "I'm fine, thanks.", "I'm fine"),
       v("thanks", "ممنون", "I'm fine, thanks.", "many thanks"),
       v("and you", "تو چطور؟", "I'm fine. And you?", "and you"),
-      v("nice to meet you", "از آشنایی با شما خوشحالم", "Nice to meet you, too.", "nice to meet you"),
+      v("nice to meet you", "خوشوقتم", "Nice to meet you, too.", "nice to meet you"),
       v("goodbye", "خداحافظ", "Goodbye! See you soon.", "say goodbye"),
       v("bye", "خداحافظ (دوستانه)", "Bye! See you later.", "say bye"),
       v("see you", "می‌بینمت", "See you tomorrow!", "see you soon"),
@@ -2333,10 +2333,10 @@ A: Goodbye!
       "برای سلام کردن در صبح از Good morning استفاده می‌کنیم.",
     ),
     "یک مکالمه کوتاه بنویس و اجرا کن که در آن سلام کنی، احوالپرسی کنی، با فرد جدید آشنا شوی و در پایان خداحافظی کنی.",
-  ]
+  ],
 ] as const;
 const specificationsA2 = [
-[
+  [
     "a2-simple",
     "حال ساده و تعداد دفعات",
     "🔁",
@@ -2367,10 +2367,10 @@ const specificationsA2 = [
       "برای دو بار از twice استفاده می‌کنیم: twice a month.",
     ),
     "بگو هر کاری را چند بار در هفته یا ماه انجام می‌دهی.",
-  ]
+  ],
 ] as const;
 const specificationsB1 = [
-[
+  [
     "b1-simplecont",
     "حال ساده و استمراری: مرور پیشرفته",
     "🔄",
@@ -2400,7 +2400,7 @@ const specificationsB1 = [
       "برای تغییر تدریجی از حال استمراری استفاده می‌کنیم.",
     ),
     "دو عادت ثابت و دو تغییر تدریجی در زندگی خودت را بگو.",
-  ]
+  ],
 ] as const;
 type Specification = readonly [
   id: string,
@@ -2454,11 +2454,11 @@ const toUnit = (s: Specification, i: number, level: Level): Unit => ({
   ],
 });
 const a1LessonOrder = [
-  "english-alphabet",       // 01 – الفبای انگلیسی (نسخه کامل‌تر)
-  "spelling",               // 02 – هجی کردن کلمات و اسامی
-  "numbers-1-19",           // 03 – اعداد ۱ تا ۱۹
-  "numbers",                // 04 – اعداد ۲۰ تا ۱۰۰
-  "greetings",              // 06 – سلام و احوالپرسی
+  "english-alphabet", // 01 – الفبای انگلیسی (نسخه کامل‌تر)
+  "spelling", // 02 – هجی کردن کلمات و اسامی
+  "numbers-1-19", // 03 – اعداد ۱ تا ۱۹
+  "numbers", // 04 – اعداد ۲۰ تا ۱۰۰
+  "greetings", // 06 – سلام و احوالپرسی
 ];
 export const units: Unit[] = [
   ...a1LessonOrder.map((id, i) => {
