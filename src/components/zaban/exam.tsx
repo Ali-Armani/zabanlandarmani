@@ -6,9 +6,13 @@ import { Shell } from "./shell";
 import { faNumber } from "@/features/learning/content";
 import type { ExamQuestion, ExamSkill, LessonExam } from "@/features/learning/exams";
 import {
+  SCORE_SCALE,
+  answeredItems,
+  hasEnoughAnswers,
   pickInterpretationKey,
   scoreExam,
   scoreQuestion,
+  toTwenty,
   type ExamResponses,
   type QuestionResponse,
 } from "@/features/learning/exam-scoring";
@@ -63,7 +67,11 @@ export function ExamPlayer({ exam, lessonTitle }: ExamPlayerProps) {
     setStep(-1);
   }
 
-  const { bySkill, auto } = scoreExam(exam, responses, new Set(noAudio));
+  const excluded = new Set(noAudio);
+  const { bySkill, auto } = scoreExam(exam, responses, excluded);
+  const answers = answeredItems(exam, responses, excluded);
+  const enough = hasEnoughAnswers(exam, responses, excluded);
+  const score = toTwenty(auto.earned, auto.max);
   const interpretationKey = pickInterpretationKey(bySkill);
   const interpretation = exam.interpretation.find((item) => item.key === interpretationKey);
 
@@ -115,9 +123,14 @@ export function ExamPlayer({ exam, lessonTitle }: ExamPlayerProps) {
                 ))}
               </ul>
               <p className="text-sm leading-8 mt-4">
-                سؤال‌های کتبی و شنیداری خودکار نمره می‌گیرند. در سؤال‌های گفتاری، بلند صحبت می‌کنی و
-                بعد خودت را ارزیابی می‌کنی. برای سؤال‌های شنیداری صدای دستگاهت را روشن کن؛ هر صدا
-                فقط {faNumber(MAX_PLAYS)} بار پخش می‌شود.
+                نمرهٔ آزمون از {faNumber(SCORE_SCALE)} است و فقط از سؤال‌های کتبی و شنیداری حساب
+                می‌شود. در سؤال‌های گفتاری، بلند صحبت می‌کنی و بعد خودت را ارزیابی می‌کنی. برای
+                سؤال‌های شنیداری صدای دستگاهت را روشن کن؛ هر صدا فقط {faNumber(MAX_PLAYS)} بار
+                پخش می‌شود.
+              </p>
+              <p className="text-sm leading-8 mt-2">
+                برای ثبت درس در پیشرفتت، باید به حداقل نیمی از سؤال‌ها پاسخ بدهی؛ درست یا غلط
+                بودن پاسخ‌ها مهم نیست.
               </p>
               <Button className="mt-6" onClick={() => setStep(0)}>
                 شروع آزمون <ArrowLeft />
@@ -133,8 +146,9 @@ export function ExamPlayer({ exam, lessonTitle }: ExamPlayerProps) {
               play={(key, text) => play(question.number, key, text)}
               onPrevious={step > 0 ? () => setStep(step - 1) : undefined}
               onNext={() => {
-                // Finishing the exam completes the lesson (adds its points once).
-                if (step === total - 1) learning.complete(exam.lessonId);
+                // The lesson is completed (its points added once) only when at least half of the
+                // items were answered. Right or wrong does not matter.
+                if (step === total - 1 && enough) learning.complete(exam.lessonId);
                 setStep(step + 1);
               }}
               isLast={step === total - 1}
@@ -151,22 +165,44 @@ export function ExamPlayer({ exam, lessonTitle }: ExamPlayerProps) {
                 />
                 <h2>آزمون را تمام کردی!</h2>
               </div>
-              <div className="grid gap-3 my-6">
+              <div className="text-center my-6">
+                <p className="text-sm text-muted-foreground">نمرهٔ آزمون (کتبی و شنیداری)</p>
+                <p className="text-4xl font-bold">
+                  {faNumber(score)} <span className="text-lg">از {faNumber(SCORE_SCALE)}</span>
+                </p>
+              </div>
+              <div className="grid gap-3 mb-4">
                 {(["written", "listening", "speaking"] as const).map((skill) => (
                   <div key={skill} className="flex justify-between border-b py-3 text-sm">
                     <strong>{skillNames[skill]}</strong>
                     <span>
-                      {faNumber(bySkill[skill].earned)} از {faNumber(bySkill[skill].max)}
+                      {bySkill[skill].max > 0
+                        ? `${faNumber(toTwenty(bySkill[skill].earned, bySkill[skill].max))} از ${faNumber(SCORE_SCALE)}`
+                        : "—"}
                     </span>
                   </div>
                 ))}
-                <div className="flex justify-between py-3 font-bold">
-                  <span>نمرهٔ خودکار (کتبی و شنیداری)</span>
-                  <span>
-                    {faNumber(auto.earned)} از {faNumber(auto.max)}
-                  </span>
-                </div>
               </div>
+              <p className="text-xs text-muted-foreground mb-4">
+                نمره‌ها از {faNumber(SCORE_SCALE)} هستند و به نزدیک‌ترین نیم نمره گرد می‌شوند.
+                خودارزیابی گفتاری در نمرهٔ آزمون حساب نمی‌شود.
+              </p>
+              {enough ? (
+                <p role="status" className="feedback">
+                  درس در پیشرفتت ثبت شد. 🌱
+                </p>
+              ) : (
+                <div role="status" className="feedback error">
+                  <p>
+                    فقط به {faNumber(answers.answered)} از {faNumber(answers.total)} سؤال پاسخ دادی.
+                    برای ثبت درس، حداقل نیمی از سؤال‌ها را پاسخ بده.
+                  </p>
+                  <Button className="mt-3" onClick={() => setStep(0)}>
+                    <ArrowRight />
+                    برگرد و پاسخ بده
+                  </Button>
+                </div>
+              )}
               {noAudio.length > 0 && (
                 <p role="status" className="feedback">
                   پخش صدا در این مرورگر ممکن نشد؛ سؤال‌های شنیداری در نمره حساب نشدند.
@@ -456,7 +492,13 @@ function ReviewQuestion({
           {faNumber(question.number)}. {question.title}
         </span>
         <span>
-          {skipped ? "حساب نشد" : `${faNumber(result.earned)} از ${faNumber(result.max)}`}
+          {skipped
+            ? "حساب نشد"
+            : question.type === "order"
+              ? result.correctItems[0]
+                ? "درست"
+                : "نادرست"
+              : `${faNumber(result.correctItems.filter(Boolean).length)} از ${faNumber(question.items.length)} درست`}
         </span>
       </div>
       {question.type === "order" ? (
