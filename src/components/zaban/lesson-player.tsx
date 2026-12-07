@@ -212,9 +212,17 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                   </span>
                 </div>
               ))}
-              <Button className="mt-6" onClick={next}>
-                بریم تمرین کنیم <ArrowLeft />
-              </Button>
+              {examFor(lesson.id) ? (
+                <Button className="mt-6" asChild>
+                  <Link to="/exam/$lessonId" params={{ lessonId: lesson.id }}>
+                    بریم تمرین کنیم <ArrowLeft />
+                  </Link>
+                </Button>
+              ) : (
+                <Button className="mt-6" onClick={next}>
+                  بریم تمرین کنیم <ArrowLeft />
+                </Button>
+              )}
             </>
           ) : activity && step <= 3 ? (
             <>
