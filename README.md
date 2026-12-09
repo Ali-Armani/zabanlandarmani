@@ -66,7 +66,7 @@ All website source, images, public assets, configuration, dependency lockfile, a
 
 ## Current limitations
 
-Progress, goals, favorites, name, and theme are saved only in the visitor's own browser (`localStorage`), so they do not move between devices or browsers, and they are lost if the visitor clears site data. Hosted login, server-side progress storage, AI conversations, timed spaced repetition, adaptive weak-area analysis, multi-day streaks, and community features are not implemented. Speech synthesis/recognition depend on browser support, permissions, and available English voices; microphone recognition is not guaranteed on all devices. The Persian font is loaded from Google Fonts, with a sans-serif fallback.
+Progress, goals, favorites, name, and theme are saved only in the visitor's own browser (`localStorage`), so they do not move between devices or browsers, and they are lost if the visitor clears site data. Hosted login, server-side progress storage, AI conversations, timed spaced repetition, adaptive weak-area analysis, multi-day streaks, and community features are not implemented. Speech synthesis/recognition depend on browser support, permissions, and available English voices; microphone recognition is not guaranteed on all devices. The Persian font (Vazirmatn) is installed as the `@fontsource-variable/vazirmatn` package and served from the site itself, with Tahoma and a sans-serif fallback; no external font service is used.
 
 ## Technical stack
 
