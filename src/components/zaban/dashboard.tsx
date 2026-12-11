@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Shell } from "./shell";
 import { lessons, faNumber, levelNames, levelOf, type Skill } from "@/features/learning/content";
 import { useLearning } from "@/features/learning/store";
-import forest from "@/assets/forest-learning.jpg";
+import forest from "@/assets/forest-learning.png";
 import squirrel from "@/assets/zaban-squirrel.png";
 export function Dashboard() {
   const state = useLearning();
@@ -83,13 +83,6 @@ export function Dashboard() {
             </Link>
           </Button>
         </div>
-        <img
-          className="hero-mascot"
-          src={squirrel}
-          width={1024}
-          height={1024}
-          alt="سنجاب خندان زبان‌لند که دست تکان می‌دهد"
-        />
         <span className="hero-badge">🌱 من کنارت هستم، قدم به قدم!</span>
       </section>
       <div className="stats-grid">
