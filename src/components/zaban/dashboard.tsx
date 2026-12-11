@@ -20,7 +20,9 @@ import { Button } from "@/components/ui/button";
 import { Shell } from "./shell";
 import { lessons, faNumber, levelNames, levelOf, type Skill } from "@/features/learning/content";
 import { useLearning } from "@/features/learning/store";
-import forest from "@/assets/forest-learning.png";
+import forest from "@/assets/forest-learning.webp";
+import squirrel from "@/assets/zaban-squirrel.webp";
+import forest from "@/assets/forest-learning.webp";
 import squirrel from "@/assets/zaban-squirrel.webp";
 export function Dashboard() {
   const state = useLearning();
