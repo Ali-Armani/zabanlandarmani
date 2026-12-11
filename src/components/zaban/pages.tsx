@@ -44,7 +44,7 @@ import {
 import { useLearning } from "@/features/learning/store";
 import { initialState } from "@/features/learning/progress-storage";
 import { speak } from "@/features/learning/browser-speech";
-import squirrel from "@/assets/zaban-squirrel.png";
+import squirrel from "@/assets/zaban-squirrel.webp";
 export function LevelsPage() {
   const [level, setLevel] = useState<Level>("A1");
   const [search, setSearch] = useState("");
