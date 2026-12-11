@@ -18,7 +18,7 @@ import {
 } from "@/features/learning/exam-scoring";
 import { speak } from "@/features/learning/browser-speech";
 import { useLearning } from "@/features/learning/store";
-import squirrel from "@/assets/zaban-squirrel.png";
+import squirrel from "@/assets/zaban-squirrel.webp";
 
 const PERSIAN_CHARS = /[\u0600-\u06FF]/;
 const dirOf = (text: string) => (PERSIAN_CHARS.test(text) ? "rtl" : "ltr");

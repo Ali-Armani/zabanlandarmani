@@ -21,7 +21,7 @@ import { Shell } from "./shell";
 import { lessons, faNumber, levelNames, levelOf, type Skill } from "@/features/learning/content";
 import { useLearning } from "@/features/learning/store";
 import forest from "@/assets/forest-learning.webp";
-import squirrel from "@/assets/zaban-squirrel.png";
+import squirrel from "@/assets/zaban-squirrel.webp";
 export function Dashboard() {
   const state = useLearning();
   const next = lessons.find((l) => !state.completed.includes(l.id)) ?? lessons[0];
