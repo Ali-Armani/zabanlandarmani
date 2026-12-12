@@ -16,7 +16,7 @@ import {
   Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import squirrel from "@/assets/zaban-squirrel.png";
+import squirrel from "@/assets/zaban-squirrel.webp";
 import { useLearning } from "@/features/learning/store";
 import { faNumber } from "@/features/learning/content";
 import type { ReactNode } from "react";

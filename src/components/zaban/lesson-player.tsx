@@ -14,7 +14,7 @@ import {
 import { useLearning } from "@/features/learning/store";
 import { examFor } from "@/features/learning/exams";
 import { speak, recognize } from "@/features/learning/browser-speech";
-import squirrel from "@/assets/zaban-squirrel.png";
+import squirrel from "@/assets/zaban-squirrel.webp";
 const PERSIAN_CHARS = /[\u0600-\u06FF]/;
 
 function LessonLine({ line }: { line: string }) {
