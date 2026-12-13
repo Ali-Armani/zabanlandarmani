@@ -6,9 +6,13 @@ Persian-first English-learning website with a forest theme, interactive A1 lesso
 
 1. The repository root must contain `package.json`, `vite.config.ts`, and `vercel.json` (not inside an extra folder).
 2. Import the repository into Vercel and keep the root directory at the repository root. The included `vercel.json` sets the framework to **Other**, installs with `bun install --frozen-lockfile`, builds with `bun run build`, and uses `.vercel/output`.
-3. Use **Node.js 22.x**. No environment variables or API keys are required for the existing features.
-4. The production branch is `main`. Every push to `main` creates a new production deployment.
-5. After a deployment is **Ready**, check `/`, `/levels`, `/placement`, and `/lesson/english-alphabet`.
+3. Use **Node.js 22.x**.
+4. Set these **environment variables** in Vercel (Settings, Environment Variables) for **Production and Preview**. Never give them a `VITE_` prefix: that would send them to the browser.
+   - `SUPABASE_URL`: the project URL
+   - `SUPABASE_ANON_KEY`: the `anon` key (reads only what Row Level Security makes public)
+   - `SUPABASE_SERVICE_ROLE_KEY`: the `service_role` key (reads the private answer keys). Keep it secret: never put it in the code, in Git, in a chat, or in browser code.
+5. The production branch is `main`. Every push to `main` creates a new production deployment.
+6. After a deployment is **Ready**, check `/`, `/levels`, `/placement`, and `/lesson/english-alphabet`.
 
 Do not override this setup with an ordinary static Vite deployment: it includes server-rendered pages. The Vercel preset emits the static assets and server functions together.
 
@@ -35,22 +39,26 @@ bun run test
 
 Vercel does not run the tests during deployment, so run them locally before pushing.
 
-## Editing lessons
+## Content lives in Supabase
 
-- Lesson content lives in `src/features/learning/content.ts`. A1 lessons are defined in the `specifications` array, and the lessons that are actually shown are listed, in order, in `a1LessonOrder`.
-- Lesson ids are used in URLs (`/lesson/<id>`). When you remove or rename a lesson, search the whole project for its id (for example the dashboard, placement result page, tests, and "next lesson" texts inside other lessons) so no link points to a lesson that no longer exists.
-- Update `src/test/learning.test.ts` when the lesson list changes.
+Lesson texts, practice steps, exams, **answer keys and explanations** are rows in Supabase. They are not in the code, and the browser never talks to Supabase: the website's server reads the data and marks answers (`src/lib/content.functions.ts`), so the answer keys never reach the browser before an answer has been given.
 
-## Lesson exams
+- Database: `supabase/schema.sql` (tables, Row Level Security, grants) and `supabase/migrations/`. Public tables hold what a learner may see; the `*_keys` tables and `exam_teacher_material` are private (no access for `anon` and `authenticated`, only the `service_role` key of the server).
+- Add or edit a lesson in the Supabase Table Editor or SQL Editor. Lesson ids appear in addresses (`/lesson/<id>`): lowercase words and numbers joined by single hyphens. A lesson is visible only while `published` is true. Changes appear within about a minute (the server keeps public content for 60 seconds, and keeps serving the last good copy if Supabase is temporarily unavailable).
+- Server functions: `getCatalog` (lesson list and vocabulary), `getLesson`, `checkActivity` (marks one practice answer), `getExam`, `gradeExam`. Server functions live in `src/lib/content.functions.ts` and the Supabase connection in `src/lib/supabase.server.ts` (`*.server.ts` files cannot be imported by browser code). Do not put these files in a folder named `server`: the build refuses to let browser code import from such folders.
+- Do not put a lesson text, a question or an answer in the code or in a test. Tests use small fixtures of their own.
+- Check that nothing leaked: after `bun run build`, the CI step "Check that lesson content and answer keys are not in the browser files" fails if known lesson phrases are found in `.vercel/output/static`. You can run the same check by hand with `grep -rIl "Thirty-five" .vercel/output/static`, which must print nothing.
+- The answer to a practice step or exam question is not secret from someone who calls the server functions directly and tries many answers. There is no rate limiting yet; add it before using exams for anything official.
 
-- Exams are data in `src/features/learning/exams.ts` (questions, answer key, teacher scripts, scoring rubrics), kept out of the lesson text so learners cannot read the answers there. To add an exam for another lesson, add a `LessonExam` with that lesson's id and list it in `exams`.
-- The exam page is `/exam/<lessonId>` (`src/routes/exam.$lessonId.tsx`, `src/components/zaban/exam.tsx`). It is linked from the last screen of a lesson when that lesson has an exam.
-- Scoring lives in `src/features/learning/exam-scoring.ts`. Written and listening questions are marked automatically, speaking questions are a self-check against the rubric, and listening audio is played with the browser's speech synthesis (at most twice per audio).
-- Scores are always shown out of 20 (the Iranian school scale), rounded to the nearest half point. The exam score uses the automatically marked written and listening questions only; the speaking self-check is shown separately and is not part of it.
-- Finishing an exam completes its lesson (points are added once) only when at least half of the answerable items were answered, right or wrong. The ratio is `MIN_ANSWERED_RATIO` in `exam-scoring.ts`.
+## Exams
+
+- The exam page is `/exam/<lessonId>` (`src/routes/exam.$lessonId.tsx`, `src/components/zaban/exam.tsx`). The lesson page links to it when the lesson has a row in `exams`.
+- Scoring code is in `src/features/learning/exam-scoring.ts`. The browser sends the learner's answers to `gradeExam`; the server adds the answer keys, marks the exam and returns the scores and, for review, the right answers. Written and listening questions are marked automatically, speaking questions are a self-check against the rubric, and listening audio is played with the browser's speech synthesis (at most twice per audio).
+- Scores are always shown out of 20, rounded to the nearest half point. The exam score uses the written and listening questions only; the speaking self-check is shown separately.
+- Finishing an exam completes its lesson (points are added once) only when at least half of the answerable items were answered, right or wrong (`MIN_ANSWERED_RATIO`).
 - Exam results are not saved; a refresh starts the exam again.
 - `src/routeTree.gen.ts` is generated by TanStack Router during `bun run dev` and `bun run build`. Commit it whenever a route is added or removed.
-- Saved progress is cleaned on load: completed lessons and favorites that no longer exist are dropped automatically.
+- Saved progress is cleaned on load: completed lessons and favorites that no longer exist in Supabase are dropped, unless the lesson list is empty (then nothing is dropped).
 
 ## Security
 
@@ -66,7 +74,7 @@ All website source, images, public assets, configuration, dependency lockfile, a
 
 ## Current limitations
 
-Progress, goals, favorites, name, and theme are saved only in the visitor's own browser (`localStorage`), so they do not move between devices or browsers, and they are lost if the visitor clears site data. Hosted login, server-side progress storage, AI conversations, timed spaced repetition, adaptive weak-area analysis, multi-day streaks, and community features are not implemented. Speech synthesis/recognition depend on browser support, permissions, and available English voices; microphone recognition is not guaranteed on all devices. The Persian font (Vazirmatn) is installed as the `@fontsource-variable/vazirmatn` package and served from the site itself, with Tahoma and a sans-serif fallback; no external font service is used.
+The site needs Supabase to show any lesson. Progress, goals, favorites, name, and theme are saved only in the visitor's own browser (`localStorage`), so they do not move between devices or browsers, and they are lost if the visitor clears site data. Hosted login, server-side progress storage, AI conversations, timed spaced repetition, adaptive weak-area analysis, multi-day streaks, and community features are not implemented. Speech synthesis/recognition depend on browser support, permissions, and available English voices; microphone recognition is not guaranteed on all devices. The Persian font (Vazirmatn) is installed as the `@fontsource-variable/vazirmatn` package and served from the site itself, with Tahoma and a sans-serif fallback; no external font service is used.
 
 ## Technical stack
 
