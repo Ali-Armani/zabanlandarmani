@@ -32,30 +32,29 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Shell, PageHeading } from "./shell";
 import {
-  lessons,
-  vocabulary,
   skillNames,
   faNumber,
   placementLevel,
-  units,
   levelNames,
   type Level,
 } from "@/features/learning/content";
+import { useCatalog } from "@/features/learning/catalog";
 import { useLearning } from "@/features/learning/store";
 import { initialState } from "@/features/learning/progress-storage";
 import { speak } from "@/features/learning/browser-speech";
 import squirrel from "@/assets/zaban-squirrel.webp";
 export function LevelsPage() {
+  const { lessons } = useCatalog();
   const [level, setLevel] = useState<Level>("A1");
   const [search, setSearch] = useState("");
   const [skill, setSkill] = useState("all");
   const state = useLearning();
-  const levelLessons = units.filter((u) => u.level === level).flatMap((u) => u.lessons);
+  const levelLessons = lessons.filter((l) => l.level === level);
   const filtered = levelLessons.filter(
     (l) =>
       (skill === "all" ||
         (skill === "favorite" ? state.favorites.includes(l.id) : l.skill === skill)) &&
-      (l.title.includes(search) || l.explanation.includes(search)),
+      (l.title.includes(search) || l.description.includes(search)),
   );
   return (
     <Shell>
@@ -154,6 +153,7 @@ export function LevelsPage() {
   );
 }
 export function VocabularyPage() {
+  const { vocabulary } = useCatalog();
   const state = useLearning();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
@@ -257,6 +257,7 @@ export function VocabularyPage() {
   );
 }
 export function ProgressPage() {
+  const { lessons } = useCatalog();
   const state = useLearning();
   return (
     <Shell>
@@ -505,11 +506,12 @@ const placementQuestions = [
 ];
 // Where to send the learner after the placement test. Falls back to the first lesson if the
 // preferred one no longer exists, so this link can never point to a removed lesson.
-const placementStartLesson = (strong: boolean) => {
+const placementStartLesson = (lessons: readonly { id: string }[], strong: boolean) => {
   const preferred = strong ? "greetings" : "english-alphabet";
   return (lessons.find((l) => l.id === preferred) ?? lessons[0])?.id ?? preferred;
 };
 export function PlacementPage() {
+  const { lessons } = useCatalog();
   const [index, setIndex] = useState(-1);
   const [answer, setAnswer] = useState("");
   const [score, setScore] = useState(0);
@@ -585,7 +587,7 @@ export function PlacementPage() {
                 <Button asChild>
                   <Link
                     to="/lesson/$lessonId"
-                    params={{ lessonId: placementStartLesson(score >= 5) }}
+                    params={{ lessonId: placementStartLesson(lessons, score >= 5) }}
                   >
                     شروع مسیر من <ArrowLeft />
                   </Link>

@@ -10,7 +10,9 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { CatalogProvider } from "@/features/learning/catalog";
 import { LearningProvider } from "@/features/learning/store";
+import { getCatalog } from "@/lib/content.functions";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -75,6 +77,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // The lesson list comes from Supabase. It is loaded once and kept for five minutes while
+  // the learner moves between pages.
+  loader: () => getCatalog(),
+  staleTime: 5 * 60 * 1000,
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -120,13 +126,16 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const catalog = Route.useLoaderData();
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <LearningProvider>
-        <Outlet />
-      </LearningProvider>
+      <CatalogProvider catalog={catalog}>
+        <LearningProvider>
+          <Outlet />
+        </LearningProvider>
+      </CatalogProvider>
     </QueryClientProvider>
   );
 }

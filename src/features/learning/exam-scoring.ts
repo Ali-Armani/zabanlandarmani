@@ -1,5 +1,5 @@
 import { normalizeAnswer } from "./content";
-import type { ExamQuestion, ExamSkill, InterpretationKey, LessonExam } from "./exams";
+import type { ExamLike, ExamQuestion, ExamSkill, InterpretationKey, SkillScore } from "./exams";
 
 /** What the learner did on one question. Items are addressed by their index in the question. */
 export interface QuestionResponse {
@@ -11,11 +11,6 @@ export interface QuestionResponse {
   rubric?: Record<number, boolean>;
 }
 export type ExamResponses = Record<number, QuestionResponse | undefined>;
-
-export interface SkillScore {
-  earned: number;
-  max: number;
-}
 
 // Half points are the smallest unit used by the exams; rounding keeps sums free of float noise.
 const round = (value: number) => Math.round(value * 100) / 100;
@@ -66,7 +61,7 @@ export function scoreQuestion(question: ExamQuestion, response: QuestionResponse
  * whose audio could not be played) count for nothing, neither earned nor maximum.
  */
 export function scoreExam(
-  exam: LessonExam,
+  exam: ExamLike,
   responses: ExamResponses,
   excluded: ReadonlySet<number> = new Set(),
 ) {
@@ -122,7 +117,7 @@ export const MIN_ANSWERED_RATIO = 0.5;
  * because they are only a self-check, and so are excluded questions (no audio).
  */
 export function answeredItems(
-  exam: LessonExam,
+  exam: ExamLike,
   responses: ExamResponses,
   excluded: ReadonlySet<number> = new Set(),
 ) {
@@ -144,7 +139,7 @@ export function answeredItems(
 }
 
 export function hasEnoughAnswers(
-  exam: LessonExam,
+  exam: ExamLike,
   responses: ExamResponses,
   excluded: ReadonlySet<number> = new Set(),
 ) {

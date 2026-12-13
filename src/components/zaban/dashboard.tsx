@@ -18,11 +18,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Shell } from "./shell";
-import { lessons, faNumber, levelNames, levelOf, type Skill } from "@/features/learning/content";
+import { faNumber, levelNames, type Skill } from "@/features/learning/content";
+import { useCatalog } from "@/features/learning/catalog";
 import { useLearning } from "@/features/learning/store";
 import forest from "@/assets/forest-learning.webp";
-import squirrel from "@/assets/zaban-squirrel.webp";
 export function Dashboard() {
+  const { lessons, levelOf } = useCatalog();
   const state = useLearning();
   const next = lessons.find((l) => !state.completed.includes(l.id)) ?? lessons[0];
   const pct = Math.min(100, Math.round((state.minutes / state.goal) * 100));
@@ -83,7 +84,6 @@ export function Dashboard() {
             </Link>
           </Button>
         </div>
-        <span className="hero-badge">🌱 من کنارت هستم، قدم به قدم!</span>
       </section>
       <div className="stats-grid">
         {[

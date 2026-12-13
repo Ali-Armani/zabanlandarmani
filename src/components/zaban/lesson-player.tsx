@@ -4,15 +4,13 @@ import { ArrowLeft, ArrowRight, Download, Heart, Mic, Volume2, CheckCircle2 } fr
 import { Button } from "@/components/ui/button";
 import { Shell } from "./shell";
 import {
-  lessons,
-  normalizeAnswer,
   faNumber,
   levelNames,
-  levelOf,
-  type Lesson,
+  type ActivityCheck,
+  type LessonDetail,
 } from "@/features/learning/content";
 import { useLearning } from "@/features/learning/store";
-import { examFor } from "@/features/learning/exams";
+import { checkActivity } from "@/lib/content.functions";
 import { speak, recognize } from "@/features/learning/browser-speech";
 import squirrel from "@/assets/zaban-squirrel.webp";
 const PERSIAN_CHARS = /[\u0600-\u06FF]/;
@@ -87,22 +85,40 @@ function LessonText({ text }: { text: string }) {
   );
 }
 
-export function LessonPlayer({ lesson }: { lesson: Lesson }) {
+export function LessonPlayer({ lesson }: { lesson: LessonDetail }) {
   const [step, setStep] = useState(0);
   const [answer, setAnswer] = useState("");
-  const [checked, setChecked] = useState(false);
+  // The answer is marked by the server, which holds the answer keys.
+  const [result, setResult] = useState<ActivityCheck | null>(null);
+  const [checking, setChecking] = useState(false);
   const [listening, setListening] = useState(false);
   const [notice, setNotice] = useState("");
   const [task, setTask] = useState("");
   const state = useLearning();
   const activity = lesson.activities[step - 1];
-  const correct = activity ? normalizeAnswer(answer) === normalizeAnswer(activity.answer) : false;
+  const correct = result?.correct ?? false;
   const done = step === 5;
   function next() {
     setStep((s) => s + 1);
     setAnswer("");
-    setChecked(false);
+    setResult(null);
     setNotice("");
+  }
+  async function check(given: string) {
+    if (!activity || checking) return;
+    setChecking(true);
+    setNotice("");
+    try {
+      setResult(
+        await checkActivity({
+          data: { lessonId: lesson.id, position: activity.position, answer: given },
+        }),
+      );
+    } catch {
+      setNotice("بررسی پاسخ ممکن نشد. اتصال اینترنت را بررسی کن و دوباره امتحان کن.");
+    } finally {
+      setChecking(false);
+    }
   }
   function listen(text: string) {
     if (!speak(text)) setNotice("پخش صدا در این مرورگر پشتیبانی نمی‌شود.");
@@ -114,7 +130,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       const r = recognize(
         (text) => {
           setAnswer(text);
-          setChecked(true);
+          void check(text);
         },
         () => setListening(false),
       );
@@ -170,7 +186,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           </div>
         </div>
         <span className="pill">
-          سطح {levelNames[levelOf(lesson.id)]} · {levelOf(lesson.id)}
+          سطح {levelNames[lesson.level]} · {lesson.level}
         </span>
         <h1 className="page-heading mt-3">
           {lesson.icon} {lesson.title}
@@ -212,7 +228,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                   </span>
                 </div>
               ))}
-              {examFor(lesson.id) ? (
+              {lesson.hasExam ? (
                 <Button className="mt-6" asChild>
                   <Link to="/exam/$lessonId" params={{ lessonId: lesson.id }}>
                     بریم تمرین کنیم <ArrowLeft />
@@ -241,10 +257,10 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                       key={option}
                       variant={answer === option ? "secondary" : "outline"}
                       className="answer-option"
-                      disabled={checked && correct}
+                      disabled={correct}
                       onClick={() => {
                         setAnswer(option);
-                        setChecked(false);
+                        setResult(null);
                       }}
                     >
                       {option}
@@ -254,12 +270,12 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
               ) : (
                 <>
                   <div className="english-example flex justify-between items-center">
-                    <span>{activity.answer}</span>
+                    <span>{activity.displayText}</span>
                     <Button
                       variant="ghost"
                       size="icon"
                       aria-label="شنیدن جمله"
-                      onClick={() => listen(activity.answer)}
+                      onClick={() => listen(activity.displayText ?? "")}
                     >
                       <Volume2 />
                     </Button>
@@ -283,29 +299,33 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                     value={answer}
                     onChange={(e) => {
                       setAnswer(e.target.value);
-                      setChecked(false);
+                      setResult(null);
                     }}
                   />
                 </>
               )}
-              {checked && (
+              {result && (
                 <div className={`feedback ${correct ? "" : "error"}`}>
                   {correct ? "آفرین! درست گفتی. 🌱" : "هنوز یک قدم مونده؛ دوباره امتحان کن."}
-                  <p className="mt-2 text-sm">{activity.explanation}</p>
-                  {!correct && (
+                  <p className="mt-2 text-sm">{result.feedback}</p>
+                  {result.expected && (
                     <p dir="ltr" className="mt-2">
-                      {activity.answer}
+                      {result.expected}
                     </p>
                   )}
                 </div>
               )}
-              {checked && correct ? (
+              {correct ? (
                 <Button className="mt-6" onClick={next}>
                   قدم بعدی <ArrowLeft />
                 </Button>
               ) : (
-                <Button className="mt-6" disabled={!answer.trim()} onClick={() => setChecked(true)}>
-                  بررسی پاسخ
+                <Button
+                  className="mt-6"
+                  disabled={!answer.trim() || checking}
+                  onClick={() => void check(answer)}
+                >
+                  {checking ? "در حال بررسی…" : "بررسی پاسخ"}
                 </Button>
               )}
             </>
@@ -355,7 +375,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                 <Button variant="outline" asChild>
                   <Link to="/vocabulary">مرور واژه‌ها</Link>
                 </Button>
-                {examFor(lesson.id) && (
+                {lesson.hasExam && (
                   <Button variant="outline" asChild>
                     <Link to="/exam/$lessonId" params={{ lessonId: lesson.id }}>
                       آزمون پایان درس
@@ -374,7 +394,4 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       </div>
     </Shell>
   );
-}
-export function findLesson(id: string) {
-  return lessons.find((l) => l.id === id);
 }

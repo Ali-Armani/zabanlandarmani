@@ -4,18 +4,22 @@ import { ArrowLeft, ArrowRight, CheckCircle2, RotateCcw, Volume2 } from "lucide-
 import { Button } from "@/components/ui/button";
 import { Shell } from "./shell";
 import { faNumber } from "@/features/learning/content";
-import type { ExamQuestion, ExamSkill, LessonExam } from "@/features/learning/exams";
+import type {
+  ExamQuestion,
+  ExamSkill,
+  GradeResult,
+  PublicExam,
+  QuestionReview,
+} from "@/features/learning/exams";
 import {
   SCORE_SCALE,
   answeredItems,
   hasEnoughAnswers,
-  pickInterpretationKey,
-  scoreExam,
-  scoreQuestion,
   toTwenty,
   type ExamResponses,
   type QuestionResponse,
 } from "@/features/learning/exam-scoring";
+import { gradeExam } from "@/lib/content.functions";
 import { speak } from "@/features/learning/browser-speech";
 import { useLearning } from "@/features/learning/store";
 import squirrel from "@/assets/zaban-squirrel.webp";
@@ -33,8 +37,30 @@ const skillNames: Record<ExamSkill, string> = {
 const spoken = (lines: readonly string[]) =>
   lines.map((line) => line.replace(/^[A-Z]:\s*/, "")).join(" ");
 
+// The server expects plain objects with text keys. It never receives anything but the learner's
+// own answers; correct answers are only ever sent the other way, after grading.
+const withTextKeys = <T,>(record: Record<number, T> | undefined) =>
+  record ? (Object.fromEntries(Object.entries(record)) as Record<string, T>) : undefined;
+const toPayload = (responses: ExamResponses) =>
+  Object.fromEntries(
+    Object.entries(responses).flatMap(([number, response]) =>
+      response
+        ? [
+            [
+              number,
+              {
+                answers: withTextKeys(response.answers),
+                order: response.order,
+                rubric: withTextKeys(response.rubric),
+              },
+            ],
+          ]
+        : [],
+    ),
+  );
+
 interface ExamPlayerProps {
-  exam: LessonExam;
+  exam: PublicExam;
   lessonTitle: string;
 }
 
@@ -45,6 +71,8 @@ export function ExamPlayer({ exam, lessonTitle }: ExamPlayerProps) {
   const [plays, setPlays] = useState<Record<string, number>>({});
   const [noAudio, setNoAudio] = useState<number[]>([]);
   const learning = useLearning();
+  const [grading, setGrading] = useState<"idle" | "loading" | "error">("idle");
+  const [result, setResult] = useState<GradeResult | null>(null);
   const total = exam.questions.length;
   const question = exam.questions[step];
   const finished = step >= total;
@@ -64,16 +92,41 @@ export function ExamPlayer({ exam, lessonTitle }: ExamPlayerProps) {
     setResponses({});
     setPlays({});
     setNoAudio([]);
+    setResult(null);
+    setGrading("idle");
     setStep(-1);
   }
 
   const excluded = new Set(noAudio);
-  const { bySkill, auto } = scoreExam(exam, responses, excluded);
   const answers = answeredItems(exam, responses, excluded);
   const enough = hasEnoughAnswers(exam, responses, excluded);
-  const score = toTwenty(auto.earned, auto.max);
-  const interpretationKey = pickInterpretationKey(bySkill);
-  const interpretation = exam.interpretation.find((item) => item.key === interpretationKey);
+  const score = result ? toTwenty(result.auto.earned, result.auto.max) : 0;
+  const interpretation = result
+    ? exam.interpretation.find((item) => item.key === result.interpretationKey)
+    : undefined;
+
+  // Marking happens on the server, which holds the answer keys.
+  async function grade() {
+    setGrading("loading");
+    try {
+      setResult(
+        await gradeExam({
+          data: { lessonId: exam.lessonId, responses: toPayload(responses), excluded: noAudio },
+        }),
+      );
+      setGrading("idle");
+    } catch {
+      setGrading("error");
+    }
+  }
+  function finish() {
+    // The lesson is completed (its points added once) only when at least half of the items were
+    // answered. Right or wrong does not matter, and it does not depend on the server.
+    if (enough) learning.complete(exam.lessonId);
+    setResult(null);
+    setStep(total);
+    void grade();
+  }
 
   return (
     <Shell>
@@ -145,12 +198,7 @@ export function ExamPlayer({ exam, lessonTitle }: ExamPlayerProps) {
               audioFailed={noAudio.includes(question.number)}
               play={(key, text) => play(question.number, key, text)}
               onPrevious={step > 0 ? () => setStep(step - 1) : undefined}
-              onNext={() => {
-                // The lesson is completed (its points added once) only when at least half of the
-                // items were answered. Right or wrong does not matter.
-                if (step === total - 1 && enough) learning.complete(exam.lessonId);
-                setStep(step + 1);
-              }}
+              onNext={() => (step === total - 1 ? finish() : setStep(step + 1))}
               isLast={step === total - 1}
             />
           ) : (
@@ -165,28 +213,6 @@ export function ExamPlayer({ exam, lessonTitle }: ExamPlayerProps) {
                 />
                 <h2>آزمون را تمام کردی!</h2>
               </div>
-              <div className="text-center my-6">
-                <p className="text-sm text-muted-foreground">نمرهٔ آزمون (کتبی و شنیداری)</p>
-                <p className="text-4xl font-bold">
-                  {faNumber(score)} <span className="text-lg">از {faNumber(SCORE_SCALE)}</span>
-                </p>
-              </div>
-              <div className="grid gap-3 mb-4">
-                {(["written", "listening", "speaking"] as const).map((skill) => (
-                  <div key={skill} className="flex justify-between border-b py-3 text-sm">
-                    <strong>{skillNames[skill]}</strong>
-                    <span>
-                      {bySkill[skill].max > 0
-                        ? `${faNumber(toTwenty(bySkill[skill].earned, bySkill[skill].max))} از ${faNumber(SCORE_SCALE)}`
-                        : "—"}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground mb-4">
-                نمره‌ها از {faNumber(SCORE_SCALE)} هستند و به نزدیک‌ترین نیم نمره گرد می‌شوند.
-                خودارزیابی گفتاری در نمرهٔ آزمون حساب نمی‌شود.
-              </p>
               {enough ? (
                 <p role="status" className="feedback">
                   درس در پیشرفتت ثبت شد. 🌱
@@ -203,28 +229,67 @@ export function ExamPlayer({ exam, lessonTitle }: ExamPlayerProps) {
                   </Button>
                 </div>
               )}
-              {noAudio.length > 0 && (
+              {grading === "loading" && (
                 <p role="status" className="feedback">
-                  پخش صدا در این مرورگر ممکن نشد؛ سؤال‌های شنیداری در نمره حساب نشدند.
+                  در حال محاسبهٔ نمره…
                 </p>
               )}
-              {interpretation && (
-                <div className="feedback">
-                  <strong>{interpretation.heading}</strong>
-                  <p className="mt-2 text-sm">{interpretation.text}</p>
+              {grading === "error" && (
+                <div role="status" className="feedback error">
+                  <p>نمره محاسبه نشد. اتصال اینترنت را بررسی کن و دوباره امتحان کن.</p>
+                  <Button className="mt-3" onClick={() => void grade()}>
+                    محاسبهٔ دوباره
+                  </Button>
                 </div>
               )}
-              <h3 className="font-bold mt-8 mb-3">مرور پاسخ‌ها</h3>
-              {exam.questions
-                .filter((q) => q.skill !== "speaking")
-                .map((q) => (
-                  <ReviewQuestion
-                    key={q.number}
-                    question={q}
-                    response={responses[q.number] ?? {}}
-                    skipped={noAudio.includes(q.number)}
-                  />
-                ))}
+              {result && (
+                <>
+                  <div className="text-center my-6">
+                    <p className="text-sm text-muted-foreground">نمرهٔ آزمون (کتبی و شنیداری)</p>
+                    <p className="text-4xl font-bold">
+                      {faNumber(score)} <span className="text-lg">از {faNumber(SCORE_SCALE)}</span>
+                    </p>
+                  </div>
+                  <div className="grid gap-3 mb-4">
+                    {(["written", "listening", "speaking"] as const).map((skill) => (
+                      <div key={skill} className="flex justify-between border-b py-3 text-sm">
+                        <strong>{skillNames[skill]}</strong>
+                        <span>
+                          {result.bySkill[skill].max > 0
+                            ? `${faNumber(toTwenty(result.bySkill[skill].earned, result.bySkill[skill].max))} از ${faNumber(SCORE_SCALE)}`
+                            : "—"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground mb-4">
+                    نمره‌ها از {faNumber(SCORE_SCALE)} هستند و به نزدیک‌ترین نیم نمره گرد می‌شوند.
+                    خودارزیابی گفتاری در نمرهٔ آزمون حساب نمی‌شود.
+                  </p>
+                  {noAudio.length > 0 && (
+                    <p role="status" className="feedback">
+                      پخش صدا در این مرورگر ممکن نشد؛ سؤال‌های شنیداری در نمره حساب نشدند.
+                    </p>
+                  )}
+                  {interpretation && (
+                    <div className="feedback">
+                      <strong>{interpretation.heading}</strong>
+                      <p className="mt-2 text-sm">{interpretation.text}</p>
+                    </div>
+                  )}
+                  <h3 className="font-bold mt-8 mb-3">مرور پاسخ‌ها</h3>
+                  {exam.questions
+                    .filter((q) => q.skill !== "speaking")
+                    .map((q) => (
+                      <ReviewQuestion
+                        key={q.number}
+                        question={q}
+                        response={responses[q.number] ?? {}}
+                        review={result.review.find((r) => r.number === q.number)}
+                      />
+                    ))}
+                </>
+              )}
               <div className="flex gap-3 justify-center mt-8 flex-wrap">
                 <Button onClick={restart}>
                   <RotateCcw />
@@ -478,13 +543,13 @@ function OrderItems({
 function ReviewQuestion({
   question,
   response,
-  skipped,
+  review,
 }: {
   question: ExamQuestion;
   response: QuestionResponse;
-  skipped: boolean;
+  review: QuestionReview | undefined;
 }) {
-  const result = scoreQuestion(question, response);
+  if (!review) return null;
   return (
     <div className="border-b py-4">
       <div className="flex justify-between text-sm font-bold">
@@ -492,42 +557,42 @@ function ReviewQuestion({
           {faNumber(question.number)}. {question.title}
         </span>
         <span>
-          {skipped
+          {review.skipped
             ? "حساب نشد"
             : question.type === "order"
-              ? result.correctItems[0]
+              ? review.correctItems[0]
                 ? "درست"
                 : "نادرست"
-              : `${faNumber(result.correctItems.filter(Boolean).length)} از ${faNumber(question.items.length)} درست`}
+              : `${faNumber(review.correctItems.filter(Boolean).length)} از ${faNumber(question.items.length)} درست`}
         </span>
       </div>
       {question.type === "order" ? (
         <div className="text-sm mt-2" dir="ltr">
-          <div className={result.correctItems[0] ? "" : "text-destructive"}>
-            {result.correctItems[0] ? "✓" : "✗"} {question.answerOrder
-              ?.map((i) => question.items[i]?.prompt)
-              .join("  →  ")}
+          <div className={review.correctItems[0] ? "" : "text-destructive"}>
+            {review.correctItems[0] ? "✓" : "✗"}{" "}
+            {review.answerOrder?.map((i) => question.items[i]?.prompt).join("  →  ")}
           </div>
         </div>
       ) : (
         question.items.map((item, index) => {
-          const ok = result.correctItems[index];
+          const ok = review.correctItems[index];
           const given = response.answers?.[index];
+          const expected = review.correctAnswers[index] ?? "";
           return (
             <div key={index} className="text-sm mt-2">
               <div dir={dirOf(item.prompt)}>
                 {faNumber(index + 1)}. {item.prompt}
               </div>
-              <div dir={dirOf(item.answer ?? "")} className={ok ? "" : "text-destructive"}>
-                {ok ? "✓" : "✗"} {item.answer}
+              <div dir={dirOf(expected)} className={ok ? "" : "text-destructive"}>
+                {ok ? "✓" : "✗"} {expected}
                 {!ok && given ? ` (پاسخ تو: ${given})` : ""}
               </div>
             </div>
           );
         })
       )}
-      {question.teacherNote && (
-        <p className="text-xs text-muted-foreground mt-2">{question.teacherNote}</p>
+      {review.teacherNote && (
+        <p className="text-xs text-muted-foreground mt-2">{review.teacherNote}</p>
       )}
     </div>
   );
