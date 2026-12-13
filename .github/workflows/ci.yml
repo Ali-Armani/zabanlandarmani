@@ -40,3 +40,13 @@ jobs:
 
       - name: Build
         run: bun run build
+
+      - name: Check that lesson content and answer keys are not in the browser files
+        run: |
+          if grep -rIl \
+            -e 'Thirty-five' -e 'Nice to meet you, too' -e 'I have to go now' \
+            -e 'Good evening, sir' -e 'Have a nice day' -e 'Hello, everyone' \
+            .vercel/output/static; then
+            echo "Lesson content or answer keys were found in files that are sent to the browser."
+            exit 1
+          fi
