@@ -46,16 +46,16 @@ create table public.lesson_activities (
   prompt text not null,
   options text[],                                           -- choice activities only
   display_text text,                                        -- sentence shown to the learner (writing, speaking)
-  feedback text not null default '',
   primary key (lesson_id, position),
   check (kind <> 'choice' or (options is not null and array_length(options, 1) >= 2))
 );
 
--- PRIVATE: correct answers of lesson activities (choice, writing)
+-- PRIVATE: correct answer and the explanation shown after answering, for every activity
 create table public.lesson_activity_keys (
   lesson_id text not null,
   position integer not null,
   answer text not null,
+  feedback text not null default '',
   primary key (lesson_id, position),
   foreign key (lesson_id, position)
     references public.lesson_activities (lesson_id, position) on update cascade on delete cascade
