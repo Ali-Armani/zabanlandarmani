@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCatalog } from "./catalog";
 import {
   STORAGE_KEY,
   initialState,
@@ -17,15 +18,25 @@ interface LearningContext extends LearningState {
 }
 const Context = createContext<LearningContext | null>(null);
 export function LearningProvider({ children }: { children: ReactNode }) {
+  const catalog = useCatalog();
+  const known = useMemo(
+    () => ({
+      lessonIds: new Set(catalog.lessons.map((lesson) => lesson.id)),
+      words: new Set(catalog.vocabulary.map((item) => item.word)),
+    }),
+    [catalog],
+  );
   const [state, setState] = useState(initialState);
   // The server cannot read the browser's storage, so the first render always uses the defaults
   // (this keeps server and browser HTML identical). Saved progress is loaded right after mount.
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    const saved = loadProgress();
+    const saved = loadProgress(known);
     if (saved) setState(saved);
     setLoaded(true);
+    // Read the saved progress once, right after the first render in the browser.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Never save before the saved progress has been loaded, or the defaults would overwrite it.
@@ -37,12 +48,12 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
       if (event.key !== STORAGE_KEY) return;
-      const next = parseProgress(event.newValue);
+      const next = parseProgress(event.newValue, known);
       if (next) setState(next);
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  }, [known]);
 
   const update = (patch: Partial<LearningState>) => setState((old) => ({ ...old, ...patch }));
   const complete = (id: string) =>
